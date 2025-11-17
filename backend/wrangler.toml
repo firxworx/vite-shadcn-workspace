@@ -1,0 +1,58 @@
+name = "project-name-api"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+[env.dev]
+name = "project-name-api-dev"
+vars = { ENVIRONMENT = "development" }
+
+[env.production]
+name = "project-name-api"
+vars = { ENVIRONMENT = "production" }
+
+# D1 Database binding
+# Note: Update database_id values after creating D1 databases
+# wrangler d1 create project-name-dev
+# wrangler d1 create project-name
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "project-name-dev"
+database_id = "xxx-dev-id"  # Replace with actual ID
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "project-name"
+database_id = "xxx-prod-id"  # Replace with actual ID
+
+# KV binding
+# wrangler kv:namespace create "CACHE" --env=dev
+# wrangler kv:namespace create "CACHE" --env=production
+[[env.dev.kv_namespaces]]
+binding = "CACHE"
+id = "xxx-dev-kv-id"  # Replace with actual ID
+
+[[env.production.kv_namespaces]]
+binding = "CACHE"
+id = "xxx-prod-kv-id"  # Replace with actual ID
+
+# R2 Bucket binding
+# wrangler r2 bucket create project-name-dev
+# wrangler r2 bucket create project-name
+[[env.dev.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "project-name-dev"
+
+[[env.production.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "project-name"
+
+# Queue binding
+# wrangler queues create project-name-tasks-dev
+# wrangler queues create project-name-tasks
+[[env.dev.queues.producers]]
+binding = "TASK_QUEUE"
+queue = "project-name-tasks-dev"
+
+[[env.production.queues.producers]]
+binding = "TASK_QUEUE"
+queue = "project-name-tasks"

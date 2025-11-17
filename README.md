@@ -1,202 +1,373 @@
-# vite-shadcn-workspace
+# Vite + shadcn/ui + Cloudflare Template
 
-This repo houses an extensible pnpm [workspace](https://pnpm.io/workspaces) (monorepo) with [Vite](https://vite.dev/) and [shadcn/ui](https://ui.shadcn.com/). 
+Full-stack application template with Vite, React, shadcn/ui, and Cloudflare infrastructure.
 
-It can serve as a foundation for repositories with multiple applications that share common components and logic. TaiwindCSS is configured in a way that is ideal to serve as the foundation of a design system.
+## Project Structure
 
-The [shadcn CLI](https://ui.shadcn.com/docs/cli) is configured to manage components in `packages/react-ui` (`@workspace/react-ui`). Easily add new components to the workspace with a single command.
+```
+project-name/
+├── frontend/           # Vite + shadCN app
+│   ├── src/
+│   ├── public/
+│   ├── wrangler.toml  # Pages configuration
+│   └── package.json
+├── backend/            # Cloudflare Workers
+│   ├── src/
+│   │   ├── workers/   # Individual worker endpoints
+│   │   ├── db/        # D1 schema & migrations
+│   │   └── utils/
+│   ├── wrangler.toml  # Workers configuration
+│   └── package.json
+├── .github/
+│   └── workflows/     # CI/CD pipelines
+├── postman/           # API collections
+├── tests/             # E2E and integration tests
+│   ├── unit/
+│   ├── integration/
+│   ├── e2e/
+│   └── load/
+└── packages/          # Shared packages (optional)
+```
 
-A fully functional React & Vite SPA with a starter "SaaS theme" in `apps/client` ties everything together in a deployable example.
+## Tech Stack
 
-[pnpm](https://pnpm.io/) and [Syncpack](https://jamiemason.github.io/syncpack/) manage every aspect of the workspace; management frameworks such as Nx and turborepo are generally unnecessary however they can be easily added if desired.
+### Frontend
+- **Build Tool**: Vite (latest stable version)
+- **UI Components**: shadcn/ui
+- **Framework**: React + TypeScript
+- **Deployment**: Cloudflare Pages
 
-100% TypeScript + ESM.
+### Backend
+- **Runtime**: Cloudflare Workers
+- **Language**: TypeScript
+- **Framework**: Hono
+- **API Standards**: RESTful APIs
 
-## Preview
-
-A live demo of the SPA is deployed to Cloudflare Pages:
-
-🔥🔥 https://vite-shadcn-workspace.pages.dev/ 🔥🔥
-
-## Features
-
-### Tailwind Presets
-
-The workspace includes two [tailwind presets](https://tailwindcss.com/docs/presets) for the ultimate in flexibility: `@workspace/tw-preset-shadcn` & `@workspace/tw-preset-workspace`.
-
-The first preset effectively installs shadcn/ui per its docs and it can be used on its own. The second preset depends on the first and adds workspace-specific customizations. It includes the powerful [fluid-tailwind](https://fluid.tw/) plugin for _fluid responsive_ designs.
-
-There are various advantages to using presets vs. sharing hardcoded tailwind configuration files because of how they can be shared and how TailwindCSS will intelligently merge multiple presets with a project config.
-
-### UI Stack
-
-The workspace leverages [TailwindCSS](https://tailwindcss.com/) and [fluid-tailwind](https://fluid.tw/) for styling with components from [shadcn/ui](https://ui.shadcn.com/) powered by [Radix UI](https://www.radix-ui.com/).
-
-SPA routing is provided by [react-router](https://reactrouter.com/). It is fairly easy to swap with an alternative such as [@tanstack/router](https://tanstack.com/router/latest) if required.
-
-[Syncpack](https://jamiemason.github.io/syncpack/) helps ensure that dependency versions are in sync across the workspace.
-
-[Biome](https://biomejs.dev/) provides high-performance linting and formatting that absolutely crushes ESLint and Prettier.
-
-`@workspace/react-ui` and the Tailwind presets are buildable with Vite and `tsup` respectively to provide a jump-start for design systems, custom component libraries, and/or publishing internal packages.
-
-> Need help? Refer to the [Shameless Plug](#shameless-plug) below.
+### Database & Storage
+- **Primary Database**: Cloudflare D1 (SQLite) via Drizzle ORM
+- **Cache/Session**: Cloudflare KV
+- **File Storage**: Cloudflare R2 Buckets
+- **Async Processing**: Cloudflare Queues
+- **Heavy Compute**: Cloudflare Containers (when needed)
 
 ## Prerequisites
 
-This workspace assumes `pnpm` and node are installed and that it is in a linux/unix environment. WSL2 is recommended for Windows users otherwise scripts may need to be reviewed and adjusted for compatibility.
+- Node.js (LTS version)
+- npm
+- Cloudflare account
+- Wrangler CLI
 
-Ensure `use-node-version` in `.npmrc` matches the node version you wish to use in this workspace.
+## Quick Start
 
-Ensure that `apps/client/.env` exists (copy from `.env.example`).
+### 1. Install Dependencies
 
-## Development
+```bash
+# Install frontend dependencies
+cd frontend
+npm install
 
-Install dependencies:
-
-```sh
-pnpm install
+# Install backend dependencies
+cd ../backend
+npm install
 ```
 
-Run an initial build:
+### 2. Set Up Cloudflare Resources
 
-```sh
-pnpm build
+Create the necessary Cloudflare resources:
+
+```bash
+# Create D1 databases
+wrangler d1 create project-name-dev
+wrangler d1 create project-name
+
+# Create KV namespaces
+wrangler kv:namespace create "CACHE" --env=dev
+wrangler kv:namespace create "CACHE" --env=production
+
+# Create R2 buckets
+wrangler r2 bucket create project-name-dev
+wrangler r2 bucket create project-name
+
+# Create queues
+wrangler queues create project-name-tasks-dev
+wrangler queues create project-name-tasks
 ```
 
-Start the dev server at http://localhost:5173:
+Update `backend/wrangler.toml` with the returned IDs.
 
-```sh
-pnpm dev
+### 3. Run Database Migrations
+
+```bash
+cd backend
+npm run db:migrate:dev
 ```
 
-The example React+Vite SPA is at `apps/client`.
+### 4. Configure Environment Variables
 
-The shadcn CLI is configured to manage components in `packages/react-ui` with package name: `@workspace/react-ui`.
+```bash
+# Frontend
+cd frontend
+cp .env.example .env
 
-## Maintenance
-
-Use [pnpm](https://pnpm.io/) to manage the workspace.
-
-After installing or updating packages use syncpack to ensure consistent versions are used across the workspace:
-
-```sh
-pnpm syncpack list-mismatches
-pnpm syncpack fix-mismatches
+# Update .env with your configuration
 ```
 
-Run `pnpm dedupe` from time-to-time (dry run: `pnpm dedupe --check`).
+### 5. Start Development Servers
 
-## Using shadcn CLI
-
-Run the following from the root of this workspace:
-
-```sh
-pnpm shadcn add [component]
+**Backend** (Terminal 1):
+```bash
+cd backend
+npm run dev
+# Runs on http://localhost:8787
 ```
 
-The command executes the shadcn CLI in `packages/react-ui` and outputs to the package's `src/` directory per its config at `packages/react-ui/components.json`.
+**Frontend** (Terminal 2):
+```bash
+cd frontend
+npm run dev
+# Runs on http://localhost:5173
+```
 
-Substitute this command anywhere you see CLI installation commands in the [shadcn/ui docs](https://ui.shadcn.com/docs).
+## Development Workflow
 
-For example `npx shadcn@latest add button` in the docs becomes `pnpm shadcn add button` in this workspace.
+### Branch Strategy
+- `main` → Production environment
+- `develop` → Development environment
+- `feature/*` → Feature branches
 
-The `postshadcn` script target in the root `package.json` will be automatically triggered after the `shadcn` command runs. It will:
+### Local Development
 
-- run a script to fix the import paths of [node subpath imports](https://nodejs.org/api/packages.html#subpath-imports) that the shadcn CLI unfortunately borks
-- run biome to lint and format the generated files
+1. Developer creates feature branch from `develop`
+2. Make changes locally
+3. Run tests: `npm test`
+4. Create Pull Request to `develop`
+5. Auto-deploy to dev environment (GitHub Actions)
+6. QA testing on dev environment
+7. Merge to `main` for production deployment
 
-**Do not be afraid of red console errors output by biome!** **Read it!**
+## Deployment
 
-Biome is able to automatically fix many issues however a decent percentage of components will still require your attention to fix. It is simply alerting you to what files you need to review.
+### Development Environment
 
-**Always review every file generated by the shadcn CLI.**
+Automatically deployed when pushing to `develop` branch:
+- Frontend: `dev.project-name.nxty.ai`
+- Backend API: `dev-api.project-name.nxty.ai`
 
-Remember the whole point of shadcn/ui is to provide a _foundation_ of components for _you_ to _customize_ and _build on_.
+### Production Environment
 
-Refer to the react-ui package [README](packages/react-ui/README.md) of the for more.
+Automatically deployed when pushing to `main` branch:
+- Frontend: `project-name.nxty.ai`
+- Backend API: `api.project-name.nxty.ai`
 
-## Workspace Layout
+### Manual Deployment
 
-The layout of this _workspace_ is designed to support multiple _projects_ (applications or packages) that share logic and components.
+```bash
+# Deploy backend to dev
+cd backend
+npm run deploy:dev
 
-Per `pnpm-workspace.yaml` applications are under `apps/` and packages/libraries are under `packages/`.
+# Deploy backend to production
+cd backend
+npm run deploy:production
 
-Refer to the `package.json` of a given package for its `name`. This workspace follows the package naming convention: `@workspace/[package-name]`.
+# Deploy frontend to dev
+cd frontend
+npm run deploy:dev
 
-### Packages
+# Deploy frontend to production
+cd frontend
+npm run deploy:production
+```
 
-Every package has its own `README.md`.
+## Testing
 
-#### Shared Core
+### Run All Tests
 
-`packages/data` (`@workspace/data`) is an isomorphic (client _and_ server) package with only a peer dependency on `zod`.
+```bash
+# Backend tests
+cd backend
+npm test
 
-It is intended to serve as a common dependency of other front-end or back-end applications and packages in the workspace. It does not contain any code that is dependent on either a browser or server-side/Node environment.
+# Frontend tests
+cd frontend
+npm test
 
-This package is the home "source of truth" for shared data, types/interfaces, [zod schemas](https://zod.dev/), and utilities to ensure data integrity and interoperability across the workspace.
+# Integration tests
+cd tests
+npm run test:integration
 
-#### React
+# E2E tests
+cd tests
+npm run test:e2e
+```
 
-React components are organized into separate packages:
+### Test Coverage
 
-- `packages/react-ui` core UI components package and the target for shadcn CLI (refer to its README)
-- `packages/react-layout` reusable layout components (header, navigation, footer, etc)
-- `packages/react-landing` reusable landing page components
+Run with coverage:
+```bash
+npm run test:coverage
+```
 
-The `react-ui` package has no internal depenencies other than `@workspace/data` and the internal TailwindCSS packages. It can serve as a common dependency of other `react-*` packages.
+Minimum coverage requirement: **70%**
 
-Tip: to keep the dependency graph simple and avoid circular dependencies: `react-*` packages should only depend on `react-ui`, and they should not depend on each other.
+## CI/CD
 
-#### TailwindCSS
+GitHub Actions workflows automatically:
 
-TailwindCSS configuration is managed via shareable [tailwind presets](https://tailwindcss.com/docs/presets):
+1. **On PR to develop**:
+   - Run linting
+   - Run unit tests
+   - Type checking
+   - Build validation
 
-- `packages/tw-preset-shadcn` (`@workspace/tw-preset-shadcn`)
-- `packages/tw-preset-workspace` (`@workspace/tw-preset-workspace`)
+2. **On push to develop**:
+   - Run all tests
+   - Deploy to dev environment
 
-`tw–preset-shadcn` implements the shadcn/ui [installation](https://ui.shadcn.com/docs/installation/manual) and also exports a factory function `createShadcnPreset()` for additional flexibility.
+3. **On push to main**:
+   - Run all tests including E2E
+   - Deploy to production
 
-`packages/tw-preset-workspace` is a workspace-wide preset that adds additional customizations including [fluid-tailwind](https://fluid.tw/). It includes the `tw-preset-shadcn` in its `presets` array.
+### Required GitHub Secrets
 
-The `cn()` style utility including `clsx()` and `tailwind-merge`configuration is housed in its own package:
+Set these in your GitHub repository settings:
 
-- `packages/tailwind-style` 
+- `CLOUDFLARE_API_TOKEN` - Cloudflare API token with permissions for Workers, Pages, D1, KV, R2, Queues
+- `CLOUDFLARE_ACCOUNT_ID` - Your Cloudflare account ID
 
-This package stores `tailwind-merge` customizations and adds support for `fluid-tailwind` and any other additions to the standard tailwindcss library but may be added by a preset or plugin.
+## Project Documentation
 
-It is important to [customize `tailwind-merge`](https://github.com/dcastil/tailwind-merge/blob/main/docs/configuration.md#usage-with-custom-tailwind-config) to support any non-default additions to tailwindcss. This key step is almost always overlooked by the vast majority of shadcn/ui projects and starters that use custom classes and configurations.
+- [Frontend README](frontend/README.md)
+- [Backend README](backend/README.md)
+- [Testing Guide](tests/README.md)
+- [API Collections](postman/README.md)
 
-Run `pnpm build` and restart the dev server after making significant changes to the presets or `@workspace/style`.
+## Database Management
 
-## Shameless Plug
+### Generate Migration
 
-> If you or your team needs professional help to create a design system, publish internal packages, manage shadcn/ui in a monorepo, or to customize tailwindcss with presets or plugins, please contact me at hello@firxworx.com with subject _Consulting Inquiry_. 
+```bash
+cd backend
+npm run db:generate
+```
 
-> I can help your team rapidly score value and productivity gains. Consider that a few hours at an ad-hoc hourly consulting rate with a screenshare or two is _way cheaper_ than having a team stuck for days or weeks on a learning curve that I have already invested in.
+### Apply Migration
 
-> I also offer a full suite of extended shadcn/ui components that are completely styled using _fluid responsive_ classes, an expanded palette, fixed bugs, valuably and time saving form components, plus improved a11y that I maintain for consulting projects. [Storybook](https://storybook.js.org/) is included. Differentiate your product & brand with maintainable components that don't look like yet another cookie-cutter shadcn/ui project. Save piles of time with fluid-responsive components.
+```bash
+# Development
+npm run db:migrate:dev
 
-## Motivation
+# Production
+npm run db:migrate:production
+```
 
-Vercel spends a huge marketing budget to ensure there are countless examples and reams of LLM training data for NextJS + shadcn/ui.
+### Open Drizzle Studio
 
-There are comparatively few examples of Vite + React + shadcn/ui on GitHub and almost none are in a monorepo. 
+```bash
+cd backend
+npm run db:studio
+```
 
-With precious little training data to regurgitate, the LLM's of today are prone to hallucination and significant mistakes despite the immense popularity of this stack.
+## Adding shadcn/ui Components
 
-This workspace aims to provide an example for both human developers and LLM's.
+```bash
+cd frontend
+npx shadcn@latest add [component-name]
+```
 
-Vite is a best-in-class build tool that serves as the backbone of many popular frameworks including Astro ❤️, Vue, Svelte, Solid, Qwik, Vike, Lit, and more.
+Example:
+```bash
+npx shadcn@latest add button
+npx shadcn@latest add card
+```
 
-The codebase is intended to be ready to serve as a foundation for your next project. It is complete enough to offer a working application that "flexes" the workspace while being simple enough to be easily understood and customized.
+## Monitoring & Logging
 
-The shadcn/ui components used in the example application have minimal to no customization. The goal is to provide a meaningful head start without getting in the way.
+### Cloudflare Analytics
+
+Monitor in Cloudflare Dashboard:
+- Request count
+- Error rates
+- Latency metrics
+- Geographic distribution
+
+### Structured Logging
+
+Use structured JSON logging:
+
+```typescript
+console.log(JSON.stringify({
+  level: 'info',
+  message: 'User created',
+  userId: user.id,
+  timestamp: new Date().toISOString()
+}));
+```
+
+## Environment-Specific Configuration
+
+### Frontend
+
+- `.env` - Local development (git-ignored)
+- `.env.dev` - Development environment
+- `.env.production` - Production environment
+- `.env.example` - Template
+
+### Backend
+
+Configuration in `wrangler.toml`:
+
+```toml
+[env.dev]
+vars = { ENVIRONMENT = "development" }
+
+[env.production]
+vars = { ENVIRONMENT = "production" }
+```
+
+## Custom Domains
+
+Configure in Cloudflare Dashboard → DNS:
+
+**Development**:
+- `dev.project-name.nxty.ai` → Frontend
+- `dev-api.project-name.nxty.ai` → Backend
+
+**Production**:
+- `project-name.nxty.ai` → Frontend
+- `api.project-name.nxty.ai` → Backend
+
+## Troubleshooting
+
+### Common Issues
+
+1. **Wrangler authentication fails**
+   ```bash
+   wrangler login
+   ```
+
+2. **Build fails with missing dependencies**
+   ```bash
+   rm -rf node_modules package-lock.json
+   npm install
+   ```
+
+3. **Database migration fails**
+   - Verify database IDs in `wrangler.toml`
+   - Check Cloudflare API token permissions
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Write/update tests
+5. Submit a pull request
 
 ## License
 
-MIT. (c) 2024 Bitcurve Systems Inc. (Canada) & Kevin Firko (@firxworx)
+MIT
 
-SVG icons by Lucide are distributed under ISC license: https://lucide.dev/license
+## Support
 
-Illustrations in the example application are from https://popsy.co/illustrations.
+For issues and questions, please open a GitHub issue.

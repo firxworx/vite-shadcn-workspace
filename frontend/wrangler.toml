@@ -1,0 +1,9 @@
+name = "project-name-web"
+pages_build_output_dir = "dist"
+compatibility_date = "2024-11-01"
+
+[env.dev]
+name = "project-name-web-dev"
+
+[env.production]
+name = "project-name-web"
