@@ -1,3 +1,5 @@
+
+
 # vite-shadcn-workspace
 
 This repo houses an extensible pnpm [workspace](https://pnpm.io/workspaces) (monorepo) with [Vite](https://vite.dev/) and [shadcn/ui](https://ui.shadcn.com/). 
@@ -167,7 +169,7 @@ This package stores `tailwind-merge` customizations and adds support for `fluid-
 
 It is important to [customize `tailwind-merge`](https://github.com/dcastil/tailwind-merge/blob/main/docs/configuration.md#usage-with-custom-tailwind-config) to support any non-default additions to tailwindcss. This key step is almost always overlooked by the vast majority of shadcn/ui projects and starters that use custom classes and configurations.
 
-Run `pnpm build` and restart the dev server after making significant changes to the presets or `@workspace/style`.
+Run `pnpm build` and restart the dev server after making significant changes to the presets or `@workspace/tw-style`.
 
 ## Shameless Plug
 
